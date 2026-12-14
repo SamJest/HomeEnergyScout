@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { benchmarkForDate, ratedEstimate, ukDate } from '../../assets/js/energy.js';
 
 export const root = process.cwd();
 export const baseUrl = 'https://www.homeenergyscout.co.uk';
@@ -8,14 +9,21 @@ export function readJson(relativePath) {
   return JSON.parse(fs.readFileSync(path.join(root, relativePath), 'utf8'));
 }
 
-export function readContentData() {
+export function readContentData(date = ukDate()) {
   const energyRates = readJson('data/energy-rates.json');
+  const periods = [energyRates.currentPeriod, ...energyRates.upcoming];
+  const active = benchmarkForDate(periods, date);
+  // Never silently substitute another period when a source review is due.
+  if (!active) throw new Error(`No verified Ofgem benchmark for ${date}. Check validity and review deadlines.`);
+  energyRates.currentPeriod = active;
+  energyRates.upcoming = periods.filter(p => p.validFrom > date);
   const calculatorDefaults = readJson('data/calculator-defaults.json');
   const rate = energyRates.currentPeriod.electricityUnitRatePence;
   calculatorDefaults.defaultElectricityRatePence = rate;
   calculatorDefaults.defaultGasRatePence = energyRates.currentPeriod.gasUnitRatePence;
   for (const defaults of Object.values(calculatorDefaults.calculators)) defaults.tariffPence = rate;
   const pageData = JSON.parse(JSON.stringify(readJson('data/pages.json'))
+    .replaceAll('{{periodId}}', active.id)
     .replaceAll('{{rate}}', String(rate))
     .replace(/\{\{cost:(\d+):([\d.]+):(\d+)\}\}/g, (_, watts, hours, days) =>
       formatMoney(costFor({ watts: +watts, hours: +hours, days: +days, ratePence: rate }))));
@@ -98,7 +106,8 @@ export function mergePageConfig(config, page, energyRates, calculatorDefaults) {
     relatedRoutes: page.relatedRoutes || config.relatedRoutes,
     faq: page.faq || config.faq,
     energyRates: {
-      currentPeriod: energyRates.currentPeriod
+      currentPeriod: energyRates.currentPeriod,
+      ...(calculatorKey === 'heater' ? { upcoming: energyRates.upcoming } : {})
     }
   };
 
@@ -128,7 +137,7 @@ export function formatVatTreatment(vat) {
 }
 
 export function costFor({ watts, hours = 1, days = 1, dutyCycle = 100, ratePence }) {
-  return (watts / 1000) * hours * days * (dutyCycle / 100) * (ratePence / 100);
+  return ratedEstimate({ watts, hoursPerDay: hours, days, dutyFraction: dutyCycle / 100, ratePence }).costGBP;
 }
 
 export function targetFileForPath(canonicalPath) {

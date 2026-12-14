@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {energyCost,ratedEstimate,measuredEstimate,standingCharge,compareScenarios,simplePayback,lifetimeCost,selectTariff} from '../assets/js/energy.js';
+const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,`${actual} != ${expected}`);
+const input={watts:2000,hoursPerDay:4,days:30,dutyFraction:1,ratePence:26};
+test('rated baseline 240kWh and £62.40',()=>{const r=ratedEstimate(input);close(r.kwh,240);close(r.costGBP,62.4);close(r.dailyCostGBP,2.08);close(r.fullPowerHourlyGBP,.52);});
+test('duty cycle retains full power comparison',()=>{const r=ratedEstimate({...input,dutyFraction:.5});close(r.kwh,120);close(r.costGBP,31.2);close(r.fullPowerCostGBP,62.4);});
+test('24 hour math only at illustrative benchmark',()=>{const r=ratedEstimate({...input,hoursPerDay:24,days:1,ratePence:26.32});close(r.kwh,48);close(r.costGBP,12.6336);assert.equal(r.costGBP.toFixed(2),'12.63');});
+test('500 watt hourly',()=>close(energyCost(.5,26),.13));
+test('measured kWh uses comparable period',()=>{const r=measuredEstimate({measuredKwh:12,measuredDays:3,days:30,ratePence:26});close(r.kwh,120);close(r.costGBP,31.2);});
+test('zero consumption and rate supported',()=>{for(const patch of [{watts:0},{hoursPerDay:0},{days:0},{dutyFraction:0},{ratePence:0}])close(ratedEstimate({...input,...patch}).costGBP,0);});
+test('invalid inputs rejected including blank/string/null',()=>{for(const patch of [{watts:''},{watts:'2000'},{watts:null},{watts:NaN},{watts:Infinity},{watts:-1},{hoursPerDay:25},{hoursPerDay:-1},{days:-1},{ratePence:-1},{dutyFraction:1.01},{dutyFraction:-.1}])assert.throws(()=>ratedEstimate({...input,...patch}),RangeError);});
+test('zero measurement period rejected',()=>assert.throws(()=>measuredEstimate({measuredKwh:12,measuredDays:0,days:30,ratePence:26}),RangeError));
+test('standing charge separate',()=>close(standingCharge(30,50),15));
+test('personal warmth cannot be ranked against room heat',()=>{const r=compareScenarios(ratedEstimate(input),ratedEstimate({...input,watts:100}),{baselineService:'room_heat',alternativeService:'personal_warmth',comparableConfirmed:true});assert.equal(r.comparable,false);assert.equal(r.preferredByEnergyCost,null);assert.equal(r.comparableSavingGBP,null);close(r.costDifferenceGBP,59.28);});
+test('unconfirmed same service not ranked',()=>assert.equal(compareScenarios(ratedEstimate(input),ratedEstimate({...input,dutyFraction:.5}),{baselineService:'room_heat',alternativeService:'room_heat'}).preferredByEnergyCost,null));
+test('like-for-like comparison with negative saving',()=>{const r=compareScenarios(ratedEstimate(input),ratedEstimate({...input,hoursPerDay:5}),{baselineService:'room_heat',alternativeService:'room_heat',comparableConfirmed:true});close(r.comparableSavingGBP,-15.6);assert.equal(r.preferredByEnergyCost,'baseline');});
+test('different period or rate rejected',()=>{for(const patch of [{days:31},{ratePence:25}])assert.throws(()=>compareScenarios(ratedEstimate(input),ratedEstimate({...input,...patch}),{baselineService:'room_heat',alternativeService:'room_heat',comparableConfirmed:true}),RangeError);});
+test('payback and no payback cases',()=>{close(simplePayback(350,95),350/95);assert.equal(simplePayback(350,0),null);assert.equal(simplePayback(350,-5),null);assert.equal(simplePayback(-10,95),0);});
+test('lifetime cost',()=>close(lifetimeCost({upfrontGBP:449,annualRecurringGBP:40,years:10,additionalGBP:100,residualGBP:20}),929));
+// Synthetic records below are test fixtures only; never publish them as tariffs.
+const scope={region:'test',paymentMethod:'test',meterType:'single',fuel:'electricity'};
+const old={...scope,id:'test-old',unitRatePence:26,standingChargePence:null,validFrom:'2026-10-01',validThrough:'2026-12-31',sourceUrl:'https://example.invalid/test',verifiedOn:'2026-09-01'};
+const future={...old,id:'test-new',unitRatePence:30,validFrom:'2027-01-01',validThrough:'2027-03-31',verifiedOn:'2026-12-01'};
+test('future tariff never activated early; inclusive boundary',()=>{assert.equal(selectTariff([old,future],{...scope,date:'2026-12-31'}).id,'test-old');assert.equal(selectTariff([old,future],{...scope,date:'2027-01-01'}).id,'test-new');});
+test('missing or expired tariff returns null',()=>{assert.equal(selectTariff([old],{...scope,date:'2027-01-01'}),null);assert.equal(selectTariff([old],{...scope,region:'other',date:'2026-12-01'}),null);});
+test('overlap or invalid calendar date rejected',()=>{assert.throws(()=>selectTariff([old,old],{...scope,date:'2026-12-01'}),RangeError);assert.throws(()=>selectTariff([old],{...scope,date:'2026-02-30'}),RangeError);});

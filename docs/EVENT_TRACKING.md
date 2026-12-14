@@ -1,5 +1,23 @@
 # Privacy-aware event hooks
 
+## Electric heater page
+
+Measurement is disabled by default. This site has no verified consent provider or collector. The heater page's queue and data layer only receive events when `window.homeEnergyScout.analyticsConsent` is explicitly true. No production code grants this. The browser tests simulate grant and withdrawal. Consent would need to be supplied and maintained by an approved integration before measurement. A withdrawal blocks subsequent pushes, including old calculator aliases. Data collected before a grant is never replayed.
+
+| Event | Trigger |
+| --- | --- |
+| `optimiser_view` | First visible intersection of the comparison disclosure while enabled |
+| `optimiser_start` | First valid optimiser interaction per page, including an explicit valid submission |
+| `optimiser_complete` | Valid option requested, including keeping the current setup and personal warmth |
+| `scenario_compare` | A room comparison, whether or not the user confirmed similar comfort |
+| `validation_error` | First submitted error per form per page |
+| `result_print` | Print button pressed. This does not show whether printing finished |
+| `related_click` | Existing internal next-step links, using the same context rules as other calculators |
+
+Completions and comparisons are deduplicated in memory for identical inputs on the loaded page. No household number, input string or deduplication key goes into a payload. The only scenario contexts are `keep`, `shorter`, `cycling`, `rated`, `measured` and `personal`. The two completion counters overlap. Count them separately and report only eligible exposures in the denominator. These are event counts, not unique people. No affiliate or sales tracking is installed.
+
+## Shared site hooks
+
 The existing in-memory `window.dataLayer` remains the integration point. No tracking library, cookie, identifier, persistent storage, network collector, advertising or commercial link was added. Existing production analytics, if configured by the owner, must be mapped to these events with the applicable privacy/consent settings before measurement. Production ingestion has not been verified.
 
 | Event | Meaning | Safe dimensions |

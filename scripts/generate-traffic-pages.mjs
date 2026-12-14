@@ -1,3 +1,4 @@
+import { heaterForm } from './lib/heater-form.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -41,7 +42,10 @@ function layout(page, body) {
   <meta name="description" content="${escapeHtml(page.description)}">
   <link rel="stylesheet" href="/assets/css/styles.css">
   <script>window.pageConfig = ${JSON.stringify(config)};</script>
-  <script defer src="/assets/js/site.js"></script>
+  <script defer src="/assets/js/site.js"></script>${page.calculatorKey === 'heater' ? `
+  <link rel="stylesheet" href="/assets/css/heating.css">
+  <link rel="modulepreload" href="/assets/js/energy.js">
+  <script type="module" src="/assets/js/heating.js"></script>` : ''}
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -63,7 +67,7 @@ function sourcePanel() {
     <h2>Sources and assumptions</h2>
     <ul class="compact-list">
       <li><a href="${source.sourceUrl}" data-track-link>${escapeHtml(source.sourceName)}</a>: ${escapeHtml(source.label)}.</li>
-      <li>Electricity rate used in tables and default calculators: ${source.electricityUnitRatePence}p/kWh.</li>
+      <li>Electricity rate in these dated examples: ${source.electricityUnitRatePence}p/kWh.</li>
       <li>Standing charges are not added to appliance-only examples because you usually pay them whether or not this heater is used.</li>
       <li>Figures are estimates, not supplier quotes or installer advice.</li>
       <li>Checked ${source.checkedOn}. Electricity: ${formatVatTreatment(source.electricityVat)}; gas: ${formatVatTreatment(source.gasVat)}. GB averages do not cover Northern Ireland.</li>
@@ -143,12 +147,16 @@ function related(page) {
           </a>`).join('')}
         </div>
       </div>
-      <aside>
+      ${page.calculatorKey === 'heater' ? `<aside class="assumption-panel">
+          <h2>Choosing a heater</h2>
+          <p>Check the heat output and controls on equipment you already own. For the same wattage and time at full power, a fan heater and an oil-filled radiator use the same amount of electricity.</p>
+          <a href="/compare/oil-radiator-vs-fan-heater/" data-track-link>Compare warm-up and comfort</a>
+      </aside>` : `<aside>
         <div class="ad-slot" aria-label="Future advertising placement">
           <strong>Reserved layout zone</strong>
           <span>Kept below the main answer and calculator path so future display ads do not interrupt the calculation.</span>
         </div>
-      </aside>
+      </aside>`}
     </div>
   </section>`;
 }
@@ -166,19 +174,20 @@ function flagshipPage(page) {
         <div class="page-hero-panel">
           <span class="kicker">Running cost calculator</span>
           <h1>Electric heater running cost calculator</h1>
-          <p class="lead">Work out what an electric heater costs per hour, per day, per week or per month in a UK home using current electricity assumptions and your own use pattern.</p>
-          <div class="answer-summary answer-summary--strong">
-            <strong>Quick answer</strong>
-            <p>A 2kW electric heater costs about ${twoKwHour} per hour at full power using ${rate}p/kWh electricity. Four hours costs about ${twoKwFourHours}; four hours every day for 30 days costs about ${twoKwMonth} at full power, or about ${twoKwMonthDuty} with an illustrative 65% average output. Energy only; standing charges excluded.</p>
-            ${sourceNote()}
-          </div>
-          <div class="page-meta">
-            <span>Last reviewed: ${page.reviewedDate}</span>
-            <span>UK-focused estimate</span>
-            <span>Uses current Ofgem benchmark rate</span>
+          <div class="answer-summary answer-summary--strong heater-answer">
+            <h2>What does a 2kW electric heater cost?</h2>
+            <p>At full power it uses 2 kWh per hour. These costs assume ${rate}p/kWh.</p>
+            <dl>
+              <div><dt>Per hour</dt><dd>${twoKwHour}</dd></div>
+              <div><dt>4 hours</dt><dd>${twoKwFourHours}</dd></div>
+              <div><dt>30 days</dt><dd>${twoKwMonth}</dd></div>
+            </dl>
+            <p>The 30-day cost assumes four hours a day. At an illustrative 65% average output, that falls to ${twoKwMonthDuty}. Standing charges are separate.</p>
+            <p class="source-note"><b id="historical-example" hidden>Historical example. </b><a href="#sources">${escapeHtml(source.label)}</a>. GB Direct Debit average. Your rate may differ.</p>
           </div>
           <div class="jump-links">
-            <a href="#calculator">Calculator</a>
+            <a href="#calculator">Calculate my cost</a>
+            <a href="#heating-optimiser" data-optimiser-link hidden>Heating Optimiser</a>
             <a href="#cost-table">Cost table</a>
             <a href="#exact-answers">Exact answers</a>
             <a href="#heater-types">Heater types</a>
@@ -188,37 +197,7 @@ function flagshipPage(page) {
       </div>
     </section>
 
-    <section class="page-section" id="calculator">
-      <div class="container calculator-stack">
-        <article class="form-panel">
-          <h2>Enter your heater details</h2>
-          <p class="form-intro">Use this when the table is too blunt. The duty-cycle input lets you model a thermostat-controlled heater that does not stay at full power all evening.</p>
-          <div class="form-tip"><strong>What duty cycle means</strong><p>100% means full power throughout. 65% is an illustration, not a measured default for all heaters. Start at 100% when unknown.</p></div>
-          <form data-calculator="heater" data-results-target="heater-results" novalidate>
-            <fieldset class="form-section">
-              <legend>Heater and room use</legend>
-              <div class="preset-row" role="group" aria-label="Wattage presets">${[400,500,1000,1500,2000].map(w => `<button type="button" class="button-secondary" data-preset-field="watts" data-preset-value="${w}">${w}W</button>`).join('')}<button type="button" class="button-secondary" data-preset-field="watts">Custom wattage</button></div>
-              <div class="preset-row" role="group" aria-label="Daily runtime presets">${[1,2,4,8].map(h => `<button type="button" class="button-secondary" data-preset-field="hoursPerDay" data-preset-value="${h}">${h}h/day</button>`).join('')}</div>
-              <div class="form-grid">
-                <div class="field"><label for="heaterType">Heater type</label><select id="heaterType" name="heaterType"><option>Fan heater</option><option>Oil-filled radiator</option><option>Panel heater</option><option>Infrared heater</option><option>Other electric heater</option></select></div>
-                <div class="field"><label for="watts">Power rating (watts)</label><input id="watts" name="watts" type="number" inputmode="decimal" min="1" max="100000" step="1" value="${defaults.watts}"></div>
-                <div class="field"><label for="hoursPerDay">Hours used per day</label><input id="hoursPerDay" name="hoursPerDay" type="number" inputmode="decimal" min="0.01" max="24" step="0.5" value="${defaults.hoursPerDay}"></div>
-                <div class="field"><label for="daysPerWeek">Days used per week</label><input id="daysPerWeek" name="daysPerWeek" type="number" min="1" max="7" step="1" value="${defaults.daysPerWeek}"></div>
-                <div class="field"><label for="dutyCycle">Average output while in use (%)</label><input id="dutyCycle" name="dutyCycle" type="number" min="1" max="100" step="1" value="${defaults.dutyCycle}"></div>
-                <div class="field"><label for="tariffPence">Electricity rate (p/kWh)</label><input id="tariffPence" name="tariffPence" type="number" min="1" step="0.01" value="${defaults.tariffPence}"></div>
-              </div>
-            </fieldset>
-            <div class="button-row"><button class="button" type="submit">Calculate running cost</button><button class="button-secondary" type="reset">Reset</button></div>
-          </form>
-        </article>
-        <aside id="heater-results" class="result-panel" data-state="idle">
-          <span class="result-banner">Estimate ready</span>
-          <h2>Your result</h2>
-          <p class="result-lead">Enter your details and calculate to see the estimated heater cost, yearly impact and practical interpretation.</p>
-          <p class="result-helper">The default electricity rate is ${rate}p/kWh from the current Ofgem benchmark. Replace it with your actual tariff if you know it.</p>
-        </aside>
-      </div>
-    </section>
+    ${heaterForm(defaults, source)}
 
     <section class="page-section" id="cost-table">
       <div class="container">
@@ -244,11 +223,11 @@ function flagshipPage(page) {
           </div>
           <div class="tool-highlight-grid">
             <article class="tool-highlight"><strong>400W or 500W for one hour?</strong><p>400W: ${formatMoney(cost(400))}; 500W: ${formatMoney(cost(500))}. Lower power may provide less heat.</p></article>
-            <article class="tool-highlight"><strong>2kW for 2, 8 or 24 hours?</strong><p>2 hours: ${formatMoney(cost(2000,2))}; 8 hours: ${formatMoney(cost(2000,8))}; 24 hours: ${formatMoney(cost(2000,24))}. The 24-hour figure is arithmetic, not a recommendation to leave a portable heater unattended.</p></article>
+            <article class="tool-highlight"><strong>2kW for 2, 8 or 24 hours?</strong><p>2 hours: ${formatMoney(cost(2000,2))}; 8 hours: ${formatMoney(cost(2000,8))}; 24 hours: ${formatMoney(cost(2000,24))} (48 kWh). This is a mathematical example only. Never leave a portable heater unattended or running while asleep.</p></article>
             <article class="tool-highlight"><strong>How much does a 2kW heater cost per hour?</strong><p>About ${twoKwHour} per hour at full power with ${rate}p/kWh electricity.</p></article>
             <article class="tool-highlight"><strong>How much does a 2kW heater cost for four hours?</strong><p>About ${twoKwFourHours} at full power, before any thermostat cycling is allowed for.</p></article>
             <article class="tool-highlight"><strong>How much does electric heating cost per month?</strong><p>A 2kW heater used four hours daily costs about ${twoKwMonth} over 30 days at full power.</p></article>
-            <article class="tool-highlight"><strong>Is electric heating expensive?</strong><p>It can be for regular room or whole-home heat because electricity costs ${rate}p/kWh versus ${gasRate}p/kWh gas on the current benchmark.</p></article>
+            <article class="tool-highlight"><strong>Is electric heating expensive?</strong><p>It can be for regular room or whole-home heat because electricity costs ${rate}p/kWh versus ${gasRate}p/kWh gas in the dated example.</p></article>
           </div>
         </div>
         <aside class="assumption-panel"><h2>What changes the cost?</h2><p>The rate, wattage, hours and actual thermostat runtime determine electricity use. 65% is an illustration only. See the dated source section below.</p></aside>
@@ -282,7 +261,9 @@ function flagshipPage(page) {
       <div class="container two-col">
         <article class="assumption-panel">
           <h2>Formula used</h2>
-          <p><code>(watts / 1000) x hours used x electricity price per kWh x average output factor</code></p>
+          <p>Calculator reviewed ${page.reviewedDate}.</p>
+          <p><code>(watts ÷ 1,000) × hours × output fraction × days of use × (p/kWh ÷ 100)</code></p>
+          <p>For a weekly schedule, days of use equal calendar days multiplied by days used per week divided by seven. Short periods are averages. For readings, divide total kWh by measured days, then multiply by calendar days and the price per kWh in pounds.</p>
           <p>For example, a 2kW heater for four hours at full power uses 8kWh. At ${rate}p/kWh, that is ${twoKwFourHours}.</p>
         </article>
         ${sourcePanel()}
@@ -314,7 +295,7 @@ function guidePage(page) {
           <div class="page-meta">
             <span>Last reviewed: ${page.reviewedDate}</span>
             <span>UK-focused estimate</span>
-            <span>Uses current Ofgem benchmark rate</span>
+            <span>${escapeHtml(source.label)}</span>
           </div>
           <div class="jump-links">
             <a href="#answer">Answer</a>

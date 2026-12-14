@@ -3,12 +3,13 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { readContentData, costFor, formatMoney, formatVatTreatment } from './lib/content-data.mjs';
-import { assetManifest, fingerprint } from './lib/versioned-assets.mjs';
+import { assetManifest, assetContent, heaterAssets } from './lib/versioned-assets.mjs';
+import { isoDate, ukDate } from '../assets/js/energy.js';
 
-export function rateIssues(period, today = new Date().toISOString().slice(0,10)) {
+export function rateIssues(period, today = ukDate()) {
   const issues = [];
   for (const key of ['validFrom','validTo','reviewDue','checkedOn']) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(period[key] || '') || !Number.isFinite(Date.parse(period[key]))) issues.push(`Invalid ${key}`);
+    try { isoDate(period[key]); } catch { issues.push(`Invalid ${key}`); }
   }
   if (today < period.validFrom || today > period.validTo || today > period.reviewDue) issues.push('Tariff is outside validity/review deadline');
   if (period.checkedOn > today || period.validFrom > period.validTo) issues.push('Invalid tariff chronology');
@@ -38,14 +39,18 @@ export function audit() {
   const assets = assetManifest();
   for(const [source,target] of Object.entries(assets)) {
     const file=target.slice(1);
-    if(!fs.existsSync(file) || fs.readFileSync(file,'utf8') !== fingerprint(fs.readFileSync(source.slice(1),'utf8')).bytes) issues.push({priority:'P0',file,message:'Missing or stale fingerprinted asset'});
+    if(!fs.existsSync(file) || fs.readFileSync(file,'utf8') !== assetContent(process.cwd(),source,assets).bytes) issues.push({priority:'P0',file,message:'Missing or stale fingerprinted asset'});
   }
   const seen = { title:new Set(), description:new Set(), canonical:new Set() };
   const sitemap = fs.readFileSync('sitemap.xml','utf8');
   for (const file of htmlFiles()) {
     const text = fs.readFileSync(file,'utf8');
     const add = (message,priority='P1') => issues.push({priority,file,message});
-    for(const target of Object.values(assets)) if(!text.includes(`="${target}"`)) add('Missing current fingerprinted asset reference','P0');
+    const heater = file.replaceAll('\\','/') === 'running-costs/electric-heater-running-cost/index.html';
+    for(const [source,target] of Object.entries(assets)) {
+      const expected = heaterAssets.includes(source) && !heater ? 0 : 1;
+      if (text.split(`="${target}"`).length - 1 !== expected) add(`Unexpected asset count for ${target}`,'P0');
+    }
     staleIssues(text).forEach(x=>add(x,'P0'));
     for (const [key,re] of Object.entries({title:/<title>(.*?)<\/title>/s,description:/<meta name="description" content="([^"]+)"/,canonical:/<link rel="canonical" href="([^"]+)"/})) {
       const value = text.match(re)?.[1];
@@ -74,7 +79,7 @@ export function audit() {
       }
     }
   }
-  return { checkedOn: new Date().toISOString().slice(0,10), routes:htmlFiles().length-1, issues };
+  return { checkedOn: ukDate(), routes:htmlFiles().length-1, issues };
 }
 if(process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const report=audit(); console.log(JSON.stringify(report,null,2));

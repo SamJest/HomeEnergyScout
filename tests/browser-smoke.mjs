@@ -25,8 +25,8 @@ try {
   } finally {baselineServer.kill();}
  }
  const routes=['/','/running-costs/electric-heater-running-cost/','/running-costs/2kw-heater-cost-per-hour/','/running-costs/panel-heater-running-cost/','/sizing/heater-room-size-calculator/','/compare/dehumidifier-vs-heating-to-dry-clothes/','/running-costs/appliance-running-cost/','/compare/heating-option-comparison/','/running-costs/dehumidifier-running-cost/','/savings/loft-insulation-savings/','/savings/led-lighting-savings/','/savings/old-fridge-replacement-savings/','/compare/heated-airer-vs-tumble-dryer/','/compare/portable-ac-vs-fan-cost/'];
- for(const width of [320,390,1280]) {
-  const page=await browser.newPage({viewport:{width,height:900}});
+ for(const width of [320,390,768,1280]) {
+  const page=await browser.newPage({viewport:{width,height:900}, reducedMotion:'reduce'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
     window.qaMetrics={lcp:0,cls:0};
@@ -41,6 +41,11 @@ try {
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`Overflow ${width} ${route}`);
    const form=page.locator('form[data-calculator]');
    if(await form.count()) {
+    if (route.includes('electric-heater-running-cost')) {
+     assert.deepEqual(await page.evaluate(()=>window.dataLayer),[]);
+     // Simulate an explicit grant for the legacy event checks below.
+     await page.evaluate(()=>{window.homeEnergyScout.analyticsConsent=true;});
+    }
     const target=await form.getAttribute('data-results-target');const panel=page.locator('#'+target);
     assert.equal(await panel.getAttribute('data-state'),'ready',route);
     assert.ok(!/NaN|Infinity/.test(await panel.innerText()));
@@ -56,14 +61,16 @@ try {
     const toolKey=await form.getAttribute('data-calculator');
     assert.equal(await page.evaluate(()=>window.dataLayer.filter(e=>e.event==='result_view').at(-1)?.tool),toolKey,'Result/view/submit tool identifiers agree');
     if(route.includes('electric-heater-running-cost')) {
-     assert.ok((await panel.innerText()).includes('£63.17'));
+     const rate=Number(await form.locator('[name="tariffPence"]').inputValue());
+     const expected=kwh=>'£'+(kwh*rate/100).toFixed(2);
+     assert.ok((await panel.innerText()).includes(expected(240)));
      await form.locator('[data-preset-value="500"]').click();assert.equal(await form.locator('[name="watts"]').inputValue(),'500');
      await form.locator('[name="tariffPence"]').fill('30');await form.locator('button[type="submit"]').click();
      assert.ok((await panel.innerText()).includes('£18.00'));
      await form.locator('button[type="reset"]').click();await page.waitForTimeout(250);
-     await form.locator('[name="dutyCycle"]').fill('65');await form.locator('button[type="submit"]').click();assert.ok((await panel.innerText()).includes('£41.06'));
+     await form.locator('[name="dutyCycle"]').fill('65');await form.locator('button[type="submit"]').click();assert.ok((await panel.innerText()).includes(expected(156)));
      await page.context().setOffline(true);
-     await form.locator('[name="watts"]').fill('400');await form.locator('button[type="submit"]').click();assert.ok((await panel.innerText()).includes('£8.21'));
+     await form.locator('[name="watts"]').fill('400');await form.locator('button[type="submit"]').click();assert.ok((await panel.innerText()).includes(expected(31.2)));
      await page.context().setOffline(false);
      const events=await page.evaluate(()=>window.dataLayer);assert.ok(events.some(e=>e.event==='calculate_submit'));
      assert.ok(events.every(e=>!('annualCost' in e)&&!('roomArea' in e)&&!('dutyCycle' in e)));

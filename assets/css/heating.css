@@ -1,0 +1,128 @@
+/* Additional styles loaded only by the electric heater calculator. */
+[hidden] { display: none !important; }
+@media (scripting: none) {
+  #heating-tool { display: none; }
+}
+@media (scripting: enabled) {
+  .jump-links [data-optimiser-link][hidden] { display: inline-flex !important; visibility: hidden; }
+}
+.heater-answer { background: var(--surface-alt-2); }
+.heater-answer h2 { font-size: 1.12rem; margin: 0 0 .15rem; }
+.heater-answer p { max-width: 84ch; font-size: 1rem; }
+.heater-answer .source-note { margin-top: .45rem; font-size: .91rem; }
+.heater-answer dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 36rem;
+  margin: .8rem 0;
+  color: var(--accent-strong);
+}
+.heater-answer dl div + div { border-left: 1px solid var(--border-strong); padding-left: 1rem; }
+.heater-answer dt { font-size: .95rem; color: var(--text-soft); font-weight: 600; }
+.heater-answer dd { font-size: clamp(1.25rem, 4vw, 2rem); line-height: 1.3; font-weight: 800; margin: 0; }
+.jump-links a:first-child { background: var(--accent); color: white; }
+.jump-links a { min-height: 44px; }
+#calculator { margin-top: 0; }
+#calculator :is(form, fieldset, input, select, .field) { min-width: 0; }
+#calculator :is(button, summary) { cursor: pointer; }
+#calculator :is(input, select) { border-color: #76859c; }
+#calculator [aria-invalid="true"] { border-color: var(--danger); }
+#calculator .field { align-content: start; gap: .25rem; }
+#calculator .form-section { padding: .8rem; margin: 0; }
+#calculator .field-error { color: var(--danger); margin: .15rem 0 0; }
+#calculator .preset-row { margin: 0; gap: .35rem; }
+#calculator .preset-row button { min-height: 44px; padding: .35rem .7rem; font-size: .88rem; }
+#calculator .button-row { margin: 0; gap: .6rem; }
+#calculator .button-row > * { padding: .68rem 1rem; }
+#calculator .help-text, #calculator .form-section p { margin: 0; font-size: .92rem; }
+#calculator .form-intro { margin: .25rem 0 .8rem; }
+#calculator :is(.result-panel, .form-errors, summary):focus { outline: 3px solid var(--accent); outline-offset: 3px; }
+#calculator .form-errors:focus { outline-color: var(--danger); }
+#calculator .result-panel { position: static; overflow-wrap: anywhere; }
+#calculator .result-panel p { margin: .75rem 0 0; }
+#calculator .heater-output .result-controls { margin-top: .9rem; }
+#calculator .heater-total, #calculator .option-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .7rem;
+  color: var(--accent-strong);
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: .4rem 0 1rem;
+}
+#calculator .option-total { font-size: 1.5rem; }
+.heater-total span { font-size: 1rem; font-weight: 600; color: var(--text-soft); }
+#calculator table { font-variant-numeric: tabular-nums; }
+#calculator :is(th, td) { padding: .55rem .3rem; background: transparent; font-size: .94rem; }
+#calculator tr > :not(:first-child) { text-align: right; }
+#calculator tbody th { font-weight: 500; }
+#calculator tbody tr:last-child > * { font-weight: 750; background: var(--surface-alt); }
+#calculator .heater-links, .heater-next a { font-weight: 600; }
+.heater-links, .heater-next { margin-top: 1rem; }
+.heater-links { display: flex; flex-wrap: wrap; gap: .65rem 1.1rem; }
+.heater-next > a:last-child { display: inline-block; margin-left: .75rem; }
+#heating-optimiser { margin-top: 1.25rem; border-left: 4px solid var(--accent); }
+#heating-optimiser summary {
+  color: var(--accent-strong);
+  font-size: 1.2rem;
+  font-weight: 800;
+  margin: -1rem;
+  padding: 1rem;
+}
+#heating-optimiser summary span { color: var(--text-soft); font-size: 1rem; font-weight: 500; margin-left: .75rem; }
+#heating-optimiser[open] summary { margin-bottom: .45rem; }
+#heating-optimiser [data-print] { margin-top: .8rem; }
+.heater-check { display: flex; align-items: start; gap: .7rem; padding-block: .4rem; cursor: pointer; }
+.heater-check input { flex: 0 0 1.35rem; width: 1.35rem; min-height: 1.35rem; margin: .15rem 0 0; accent-color: var(--accent); }
+.option-verdict { font-weight: 700; }
+@media (min-width: 1020px) {
+  .heater-answer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(390px, 1fr); gap: .3rem 2rem; }
+  .heater-answer dl { grid-area: 1 / 2 / 4 / 3; margin: 0; align-self: center; }
+  .heater-answer .source-note { grid-column: 1 / -1; }
+}
+@media (min-width: 1020px) and (min-height: 900px) {
+  .heater-output { position: sticky; top: 9rem; }
+}
+@media (max-width: 900px) {
+  #calculator .calculator-stack { grid-template-columns: minmax(0, 1fr); }
+  #heating-optimiser summary span { display: block; margin: .3rem 0 0; }
+}
+@media (max-width: 719px) {
+  .site-header { position: static; }
+  html { scroll-padding-top: 0; }
+  main [id] { scroll-margin-top: .75rem; }
+  .heater-answer dl div + div { padding-left: .45rem; }
+  .heater-answer dt { font-size: .84rem; }
+  #calculator .form-grid { gap: .8rem; }
+  #calculator :is(th, td) { padding: .45rem .2rem; font-size: .88rem; }
+  .heater-next > a:last-child { display: block; margin: .5rem 0 0; }
+  #calculator .button-row > * { flex-grow: 1; }
+}
+@media (max-width: 360px) {
+  .heater-answer { padding: .7rem; }
+  .heater-answer dt { font-size: .78rem; }
+  .heater-answer dd { font-size: 1.12rem; }
+}
+@media print {
+  @page { margin: 14mm; }
+  body { background: white; font-size: 10pt; }
+  body:has(#heater-results[data-state="ready"]) :is(#site-header, #site-footer, #breadcrumbs, .skip-link,
+    main > section:not(#calculator, .page-hero), .page-hero-panel > :not(h1), #calculator article,
+    #calculator form, #calculator button, .button-row, .heater-links, .heater-next > a, #heater-announcement) { display: none; }
+  .heater-next p a { color: inherit; font-weight: inherit; }
+  .page-hero h1::before { content: "Home Energy Scout"; display: block; margin-bottom: .6rem; font-size: 11pt; }
+  .page-hero-panel, #calculator .result-panel, #heating-optimiser, .heater-next {
+    background: white; border: none; padding: 0; box-shadow: none; position: static;
+  }
+  .page-hero h1 { font-size: 16pt; }
+  #calculator :is(h2, h3) { font-size: 12pt; margin: 0; }
+  #calculator .heater-total, #calculator .option-total { font-size: 15pt; }
+  #calculator .calculator-stack { display: block; }
+  #calculator :is(th, td) { padding: .2rem; }
+  #calculator #heating-optimiser summary, #calculator #heating-optimiser:not(:has([data-state="ready"])) { display: none; }
+  #scenario-results, .heater-next { break-inside: avoid; }
+  #calculator p { margin: .4rem 0; }
+  .container { width: 100%; }
+}

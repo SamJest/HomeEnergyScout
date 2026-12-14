@@ -138,6 +138,7 @@
 
   function renderRelatedPathways() {
     const mount = document.getElementById('main-content');
+    if (pageConfig.calculatorKey === 'heater' && mount?.querySelector('#related')) return;
     if (!mount || !pageConfig.path) return;
     const configuredRoutes = Array.isArray(pageConfig.relatedRoutes) && pageConfig.relatedRoutes.length
       ? {
@@ -512,7 +513,9 @@
   window.dataLayer = window.dataLayer || [];
   window.homeEnergyScout = window.homeEnergyScout || {
     queue: [],
+    analyticsConsent: false,
     track(eventName, payload, toolKey = payload?.tool) {
+      if (pageConfig.calculatorKey === 'heater' && this.analyticsConsent !== true) return;
       // Never send entered dimensions, tariffs, costs, free text or URL queries.
       const allowed = ['tool', 'origin', 'field', 'errorCount', 'context', 'target', 'destination'];
       const safe = Object.fromEntries(Object.entries(payload || {}).filter(([key]) => allowed.includes(key)));
@@ -795,59 +798,6 @@
       tracking: {
         tool: 'appliance_running_cost',
         annualCost: Number(annualCost.toFixed(2))
-      }
-    };
-  }
-
-  function heaterCalculator(form) {
-    const watts = readNumber(form, 'watts');
-    const hoursPerDay = readNumber(form, 'hoursPerDay');
-    const daysPerWeek = readNumber(form, 'daysPerWeek');
-    const tariff = readNumber(form, 'tariffPence') / 100;
-    const dutyCycle = readNumber(form, 'dutyCycle') / 100;
-    const heaterType = form.querySelector('[name="heaterType"]')?.value || 'Electric heater';
-
-    const fullPowerDailyCost = (watts / 1000) * hoursPerDay * tariff;
-    const dailyCost = fullPowerDailyCost * dutyCycle;
-    const weeklyCost = dailyCost * daysPerWeek;
-    const annualCost = weeklyCost * 52;
-    const monthlyCost = weeklyCost / 7 * 30;
-
-    let scenario = 'For steady all-evening use, electric heating costs add up quickly.';
-    if (dutyCycle <= 0.55) {
-      scenario = 'This assumes the heater cycles down for a fair part of the time, which is more realistic in a warmed-up room than running flat out throughout.';
-    } else if (dutyCycle >= 0.9) {
-      scenario = 'This is close to full-power operation. That can happen in a cold room, with doors open, or when a heater is too small for the space.';
-    }
-
-    return {
-      answer: `${formatCurrency(dailyCost)} per day and about ${formatCurrency(annualCost)} per year at your chosen usage pattern.`,
-      stats: [
-        ['Daily estimate', formatCurrency(dailyCost)],
-        ['Weekly estimate', formatCurrency(weeklyCost)],
-        ['30-day estimate (weekly schedule)', formatCurrency(monthlyCost)],
-        ['Flat-out cost per day', formatCurrency(fullPowerDailyCost)]
-      ],
-      interpretation: `${heaterType} uses electricity at the same cost per kWh as any other electric resistance heater. The main difference is how long it stays near full power and how well it suits the room. ${scenario} Annual use assumes this weekly schedule for 52 weeks; seasonal heating will differ.`,
-      assumptions: [
-        `Tariff used: ${formatValue(readNumber(form, 'tariffPence'), 'p/kWh')}`,
-        `Usage pattern: ${formatValue(hoursPerDay, ' hours a day')} for ${formatValue(daysPerWeek, ' days a week')}`,
-        `Average output factor: ${formatValue(Math.round(dutyCycle * 100), '%')}`
-      ],
-      nextSteps: [
-        'If the cost looks steep, check whether the heater is oversized for the job or running in a poorly insulated room.',
-        'Use the room-size calculator before comparing heater styles or brands.'
-      ],
-      nextRoutes: [
-        createRoute('/sizing/heater-room-size-calculator/', 'Check the room size first', 'Make sure the heater and room are actually a sensible match before comparing models.', 'Check the fit'),
-        createRoute('/compare/heating-option-comparison/', 'Compare heater types', 'Use the same room and usage pattern to see which heating style is likely to suit better.', 'Compare options'),
-        createRoute('/compare/oil-radiator-vs-fan-heater/', 'Read a focused heater verdict', 'Move to a narrower comparison when the shortlist is already down to common room-heating options.', 'Get a verdict')
-      ],
-      note: `Energy only; standing charges excluded. This result uses a user-selected ${formatNumber(dutyCycle * 100, 1)}% average output, not a measured thermostat prediction. A 30-day estimate uses 30/7 weeks of your schedule. Daily use is ${(watts / 1000 * hoursPerDay * dutyCycle).toFixed(2)} kWh. At full power the same hours cost ${formatCurrency(fullPowerDailyCost)} per day.`,
-      tracking: {
-        tool: 'electric_heater_running_cost',
-        annualCost: Number(annualCost.toFixed(2)),
-        dutyCycle: Math.round(dutyCycle * 100)
       }
     };
   }
@@ -1337,20 +1287,6 @@
       if (standbyHours > 24) errors.push({ field: 'standbyHoursPerDay', message: 'Standby hours per day cannot be more than 24.' });
       return errors;
     },
-    heater(form) {
-      const errors = [];
-      const watts = readNumber(form, 'watts');
-      const hoursPerDay = readNumber(form, 'hoursPerDay');
-      const daysPerWeek = readNumber(form, 'daysPerWeek');
-      const tariff = readNumber(form, 'tariffPence');
-      const dutyCycle = readNumber(form, 'dutyCycle');
-      if (watts <= 0) errors.push({ field: 'watts', message: 'Enter a heater wattage above 0W.' });
-      if (hoursPerDay <= 0) errors.push({ field: 'hoursPerDay', message: 'Enter at least some heating time per day.' });
-      if (daysPerWeek <= 0 || daysPerWeek > 7) errors.push({ field: 'daysPerWeek', message: 'Days per week should be between 1 and 7.' });
-      if (tariff <= 0) errors.push({ field: 'tariffPence', message: 'Enter an electricity rate above 0 pence per kWh.' });
-      if (dutyCycle <= 0 || dutyCycle > 100) errors.push({ field: 'dutyCycle', message: 'Average output should be between 1% and 100%.' });
-      return errors;
-    },
     dehumidifier(form) {
       const errors = [];
       const watts = readNumber(form, 'watts');
@@ -1490,7 +1426,6 @@
 
   const calculators = {
     appliance: applianceCalculator,
-    heater: heaterCalculator,
     dehumidifier: dehumidifierCalculator,
     'loft-insulation': loftInsulationCalculator,
     'led-lighting': ledLightingCalculator,
@@ -1515,7 +1450,16 @@
           field.value = energyRates.electricityUnitRatePence;
           field.defaultValue = energyRates.electricityUnitRatePence;
         }
-        field.dataset.rateSource = energyRates.id || 'shared-energy-rate';
+        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date());
+        if (today < energyRates.validFrom || today < energyRates.checkedOn || today > energyRates.validTo || today > energyRates.reviewDue) {
+          field.value = field.defaultValue = '';
+          const note = document.createElement('p');
+          note.className = 'help-text';
+          note.textContent = 'Enter your bill rate. The dated example is outside its verified period.';
+          field.after(note);
+        } else {
+          field.dataset.rateSource = energyRates.id;
+        }
       });
     }
   }
@@ -1639,6 +1583,9 @@
       run('initial');
     });
   }
+
+  // The optional heater module reuses the same accessible field errors.
+  window.homeEnergyScout.formUI = { applyFieldErrors, clearFieldErrors, clearInvalidState };
 
   let hasInitialised = false;
 

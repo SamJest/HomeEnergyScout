@@ -19,10 +19,10 @@
       "calculatorKey": "heater",
       "contentCluster": "electric-heating",
       "template": "electric-heater-flagship",
-      "reviewedDate": "2026-11-01",
-      "lastSubstantiveUpdate": "2026-11-01",
+      "reviewedDate": "2026-12-14",
+      "lastSubstantiveUpdate": "2026-12-14",
       "dataSources": [
-        "ofgem-price-cap-2026-q4"
+        "{{periodId}}"
       ],
       "relatedRoutes": [
         {
@@ -81,12 +81,12 @@
       "lead": "A 2kW heater is one of the most common UK portable heater sizes, so it is the fastest way to understand how direct electric room heat affects a bill.",
       "primaryWatts": 2000,
       "defaultHours": 4,
-      "summary": "At the current {{rate}}p/kWh benchmark, a 2kW heater costs about {{cost:2000:1:1}} for one hour at full power.",
+      "summary": "At the illustrated {{rate}}p/kWh benchmark, a 2kW heater costs about {{cost:2000:1:1}} for one hour at full power.",
       "angle": "This page is best for the exact hourly answer. Use the main calculator when you want to adjust duty cycle, days per week or your own tariff.",
       "reviewedDate": "2026-11-01",
       "lastSubstantiveUpdate": "2026-11-01",
       "dataSources": [
-        "ofgem-price-cap-2026-q4"
+        "{{periodId}}"
       ],
       "relatedRoutes": [
         {
@@ -146,7 +146,7 @@
       "reviewedDate": "2026-11-01",
       "lastSubstantiveUpdate": "2026-11-01",
       "dataSources": [
-        "ofgem-price-cap-2026-q4"
+        "{{periodId}}"
       ],
       "relatedRoutes": [
         {
@@ -206,7 +206,7 @@
       "reviewedDate": "2026-11-01",
       "lastSubstantiveUpdate": "2026-11-01",
       "dataSources": [
-        "ofgem-price-cap-2026-q4"
+        "{{periodId}}"
       ],
       "relatedRoutes": [
         {
@@ -266,7 +266,7 @@
       "reviewedDate": "2026-11-01",
       "lastSubstantiveUpdate": "2026-11-01",
       "dataSources": [
-        "ofgem-price-cap-2026-q4"
+        "{{periodId}}"
       ],
       "relatedRoutes": [
         {
@@ -326,7 +326,7 @@
       "reviewedDate": "2026-11-01",
       "lastSubstantiveUpdate": "2026-11-01",
       "dataSources": [
-        "ofgem-price-cap-2026-q4"
+        "{{periodId}}"
       ],
       "relatedRoutes": [
         {
@@ -351,7 +351,7 @@
       "faq": [
         {
           "question": "Are panel heaters expensive to run?",
-          "answer": "They can be if used as regular room heating for long hours. A 1.5kW panel heater is about {{cost:1500:1:1}} per hour at full power on the current benchmark."
+          "answer": "They can be if used as regular room heating for long hours. At the rate shown above, a 1.5kW panel heater costs about {{cost:1500:1:1}} per hour at full power."
         },
         {
           "question": "Do smart controls make panel heaters cheaper?",
@@ -386,7 +386,7 @@
       "reviewedDate": "2026-11-01",
       "lastSubstantiveUpdate": "2026-11-01",
       "dataSources": [
-        "ofgem-price-cap-2026-q4"
+        "{{periodId}}"
       ],
       "relatedRoutes": [
         {
@@ -446,7 +446,7 @@
       "reviewedDate": "2026-11-01",
       "lastSubstantiveUpdate": "2026-11-01",
       "dataSources": [
-        "ofgem-price-cap-2026-q4"
+        "{{periodId}}"
       ],
       "relatedRoutes": [
         {
@@ -471,7 +471,7 @@
       "faq": [
         {
           "question": "Why can an electric boiler be expensive to run?",
-          "answer": "It is using electricity for whole-home heat. Electricity unit prices are much higher than gas unit prices in the current Ofgem benchmark."
+          "answer": "It is using electricity for whole-home heat. Electricity unit prices are much higher than gas unit prices in the Ofgem example above."
         },
         {
           "question": "Is this an installation cost estimate?",
@@ -506,7 +506,7 @@
       "reviewedDate": "2026-11-01",
       "lastSubstantiveUpdate": "2026-11-01",
       "dataSources": [
-        "ofgem-price-cap-2026-q4"
+        "{{periodId}}"
       ],
       "relatedRoutes": [
         {
@@ -535,7 +535,7 @@
         },
         {
           "question": "Why is electric heating often dearer than gas?",
-          "answer": "The current benchmark electricity unit rate is much higher than the gas unit rate, so direct electric heat has a higher fuel cost per kWh."
+          "answer": "The example electricity unit rate is much higher than the gas unit rate, so direct electric heat has a higher fuel cost per kWh."
         }
       ]
     },
@@ -566,7 +566,7 @@
       "reviewedDate": "2026-11-01",
       "lastSubstantiveUpdate": "2026-11-01",
       "dataSources": [
-        "ofgem-price-cap-2026-q4"
+        "{{periodId}}"
       ],
       "relatedRoutes": [
         {

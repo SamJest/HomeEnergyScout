@@ -5,6 +5,7 @@
       "watts": 2000,
       "hoursPerDay": 4,
       "daysPerWeek": 7,
+      "days": 30,
       "dutyCycle": 100
     },
     "dehumidifier": {},

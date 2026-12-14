@@ -1,5 +1,11 @@
 # Home Energy Scout
 
+## Heating Optimiser
+
+The electric heater page is generated in place. Edit `scripts/generate-traffic-pages.mjs` and `scripts/lib/heater-form.mjs` for the page, `assets/js/energy.js` for the shared arithmetic, and `assets/js/heating.js` and `assets/css/heating.css` for the interaction and styles. Only the heater page loads these additional browser assets. Keep the generated HTML and fingerprinted copies with the authored changes.
+
+Run `node scripts/build.mjs`, `node --test tests/*.test.mjs`, `node scripts/check-idempotence.mjs`, `node tests/browser-smoke.mjs` and `node tests/heating-browser.mjs`. For local review use `node scripts/dev-server.mjs 8087` and [open the calculator](http://127.0.0.1:8087/running-costs/electric-heater-running-cost/). The [rate runbook](docs/RATE_UPDATE_RUNBOOK.md) covers future periods and the [event guide](docs/EVENT_TRACKING.md) explains why measurement is disabled on the heater page.
+
 ## Growth maintenance workflow (1 November 2026)
 
 The growth branch preserves the static site and existing URLs. Tariff facts live in `data/energy-rates.json`; calculator rates and generated examples are derived from it. The older Batch 15 notes below are historical context.

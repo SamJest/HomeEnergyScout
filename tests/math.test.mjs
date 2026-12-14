@@ -1,3 +1,4 @@
+import { heaterCalculator, validateHeater } from '../assets/js/heating.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +11,10 @@ export function runtime() {
   source = source.replace('  let hasInitialised = false;', '  window.testRuntime = { calculators, validators, readNumber }; return;\n  let hasInitialised = false;');
   const context = { window: {}, document: {}, console, Intl, setTimeout, clearTimeout };
   vm.runInNewContext(source, context);
-  return context.window.testRuntime;
+  const runtime = context.window.testRuntime;
+  runtime.calculators.heater = heaterCalculator;
+  runtime.validators.heater = validateHeater;
+  return runtime;
 }
 export function form(values) {
   const fields = Object.entries(values).map(([name, value]) => ({ name, value: String(value), type: typeof value === 'number' ? 'number' : 'select-one', getAttribute: () => null }));
@@ -32,6 +36,19 @@ test('runtime agrees with 30-day full-power static example', () => {
 test('heater rejects hours above 24', () => {
   const { validators } = runtime();
   assert.ok(validators.heater(form({watts:2000,hoursPerDay:25,daysPerWeek:7,dutyCycle:100,tariffPence:26.32})).some(x=>x.field==='hoursPerDay'));
+});
+
+test('heater preserves the per-use day, weekly and pro-rated 30-day amounts', () => {
+  const { calculators } = runtime();
+  for (const [daysPerWeek, dutyCycle, daily, weekly, monthly] of [
+    [7, 100, '£2.11', '£14.74', '£63.17'],
+    [7, 65, '£1.37', '£9.58', '£41.06'],
+    [3, 50, '£1.05', '£3.16', '£13.54'],
+    [1, 100, '£2.11', '£2.11', '£9.02']
+  ]) {
+    const result = calculators.heater(form({watts:2000,hoursPerDay:4,daysPerWeek,dutyCycle,tariffPence:26.32}));
+    for (const expected of [daily, weekly, monthly]) assert.ok(result.stats.some(([,v])=>v===expected),expected);
+  }
 });
 
 const samples = {
@@ -75,7 +92,8 @@ test('independent expected outputs for every calculator family',()=>{
 });
 test('heater duty and schedule boundaries and override',()=>{
   const {calculators,validators}=runtime();const p=samples.heater;
-  for(const [field,value] of [['watts',0],['dutyCycle',0],['dutyCycle',101],['daysPerWeek',8],['hoursPerDay',25]])assert.ok(validators.heater(form({...p,[field]:value})).length);
+  for (const field of Object.keys(p)) assert.equal(validators.heater(form({...p,[field]:0})).length,0);
+  for(const [field,value] of [['watts',-1],['dutyCycle',-1],['dutyCycle',101],['daysPerWeek',8],['hoursPerDay',25]])assert.ok(validators.heater(form({...p,[field]:value})).length);
   assert.equal(validators.heater(form({...p,watts:100000,hoursPerDay:24,dutyCycle:1,tariffPence:1000})).length,0);
   assert.ok(calculators.heater(form({...p,dutyCycle:5})).stats.some(([,v])=>v==='£3.16'));
   assert.ok(calculators.heater(form({...p,tariffPence:30})).stats.some(([,v])=>v==='£72.00'));
